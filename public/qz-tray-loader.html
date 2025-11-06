@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>QZ Tray Loader</title>
+    <script src="https://cdn.jsdelivr.net/npm/qz-tray@2.2.0/qz-tray.js"></script>
+    <script>
+        // Make QZ Tray available globally
+        window.qz = window.qz || {};
+        
+        // Wait for QZ Tray to load
+        document.addEventListener('DOMContentLoaded', function() {
+            console.log('QZ Tray loader page loaded');
+            
+            // Check if QZ Tray is available
+            if (typeof window.qz !== 'undefined' && window.qz.websocket) {
+                console.log('QZ Tray is available');
+                
+                // Configure QZ Tray
+                try {
+                    window.qz.websocket.setHost('localhost');
+                    window.qz.websocket.setPort(8181);
+                    
+                    window.qz.security.setCertificatePromise(() => {
+                        return fetch('https://localhost:8181/certificate')
+                            .then(response => response.text())
+                            .catch(error => {
+                                console.warn('Certificate fetch failed:', error);
+                                return '';
+                            });
+                    });
+                    
+                    console.log('QZ Tray configured successfully');
+                } catch (error) {
+                    console.error('Error configuring QZ Tray:', error);
+                }
+            } else {
+                console.warn('QZ Tray not available');
+            }
+        });
+    </script>
+</head>
+<body>
+    <h1>QZ Tray Loader</h1>
+    <p>This page loads QZ Tray and makes it available globally.</p>
+    <p>Status: <span id="status">Loading...</span></p>
+    
+    <script>
+        // Update status
+        setTimeout(() => {
+            const status = document.getElementById('status');
+            if (typeof window.qz !== 'undefined' && window.qz.websocket) {
+                status.textContent = 'QZ Tray Available';
+                status.style.color = 'green';
+            } else {
+                status.textContent = 'QZ Tray Not Available';
+                status.style.color = 'red';
+            }
+        }, 2000);
+    </script>
+</body>
+</html> 

@@ -1,0 +1,360 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Zaika - Sales Dashboard</title>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-database-compat.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 15px;
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: linear-gradient(135deg, #ff6b6b, #ee5a24);
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 20px;
+            padding: 30px;
+        }
+
+        .stat-card {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 10px;
+            text-align: center;
+            border-left: 5px solid #ff6b6b;
+            transition: transform 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-5px);
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            color: #2c3e50;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            color: #7f8c8d;
+            font-size: 1rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .chart-container {
+            padding: 30px;
+            background: #f8f9fa;
+            margin: 20px;
+            border-radius: 10px;
+        }
+
+        .chart-title {
+            font-size: 1.5rem;
+            color: #2c3e50;
+            margin-bottom: 20px;
+            text-align: center;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 50px;
+            color: #7f8c8d;
+        }
+
+        .error {
+            text-align: center;
+            padding: 50px;
+            color: #e74c3c;
+            background: #fdf2f2;
+            margin: 20px;
+            border-radius: 10px;
+        }
+
+        .last-updated {
+            text-align: center;
+            padding: 20px;
+            color: #7f8c8d;
+            font-size: 0.9rem;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2rem;
+            }
+            
+            .stats-grid {
+                grid-template-columns: 1fr;
+                padding: 20px;
+            }
+            
+            .stat-value {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🍜 Zaika</h1>
+            <p>Real-time Sales Dashboard</p>
+        </div>
+
+        <div id="loading" class="loading">
+            <h3>Loading sales data...</h3>
+        </div>
+
+        <div id="error" class="error" style="display: none;">
+            <h3>Unable to connect to Firebase</h3>
+            <p>Please check your internet connection and try again.</p>
+        </div>
+
+        <div id="dashboard" style="display: none;">
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-value" id="todaySales">₹0</div>
+                    <div class="stat-label">Today's Sales</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="todayOrders">0</div>
+                    <div class="stat-label">Today's Orders</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="avgOrderValue">₹0</div>
+                    <div class="stat-label">Avg Order Value</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="cashSales">₹0</div>
+                    <div class="stat-label">Cash Sales</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="cardSales">₹0</div>
+                    <div class="stat-label">Card Sales</div>
+                </div>
+                <div class="stat-card">
+                    <div class="stat-value" id="upiSales">₹0</div>
+                    <div class="stat-label">UPI Sales</div>
+                </div>
+            </div>
+
+            <div class="chart-container">
+                <h3 class="chart-title">Payment Method Breakdown</h3>
+                <canvas id="paymentChart" width="400" height="200"></canvas>
+            </div>
+
+            <div class="chart-container">
+                <h3 class="chart-title">Order Type Breakdown</h3>
+                <canvas id="orderTypeChart" width="400" height="200"></canvas>
+            </div>
+        </div>
+
+        <div class="last-updated" id="lastUpdated">
+            Last updated: Never
+        </div>
+    </div>
+
+    <script>
+        // Firebase configuration
+        const firebaseConfig = {
+            apiKey: "AIzaSyDjuEl8be8EjwpAXu1iczEUEEOmo5AR0HU",
+            authDomain: "wok-ka-tadka-restaurant.firebaseapp.com",
+            databaseURL: "https://wok-ka-tadka-restaurant-default-rtdb.asia-southeast1.firebasedatabase.app",
+            projectId: "wok-ka-tadka-restaurant",
+            storageBucket: "wok-ka-tadka-restaurant.firebasestorage.app",
+            messagingSenderId: "736674239903",
+            appId: "1:736674239903:web:bc7019294fab1896b499aa",
+            measurementId: "G-V46H27DM7T"
+        };
+
+        // Initialize Firebase
+        firebase.initializeApp(firebaseConfig);
+        const database = firebase.database();
+
+        // Chart instances
+        let paymentChart = null;
+        let orderTypeChart = null;
+
+        // Format currency
+        function formatCurrency(amount) {
+            return new Intl.NumberFormat('en-IN', {
+                style: 'currency',
+                currency: 'INR',
+                maximumFractionDigits: 0
+            }).format(amount);
+        }
+
+        // Update dashboard with data
+        function updateDashboard(data) {
+            if (!data) return;
+
+            // Update stats
+            document.getElementById('todaySales').textContent = formatCurrency(data.totalSales || 0);
+            document.getElementById('todayOrders').textContent = data.totalOrders || 0;
+            document.getElementById('avgOrderValue').textContent = formatCurrency(data.avgOrderValue || 0);
+            document.getElementById('cashSales').textContent = formatCurrency(data.cashSales || 0);
+            document.getElementById('cardSales').textContent = formatCurrency(data.cardSales || 0);
+            document.getElementById('upiSales').textContent = formatCurrency(data.upiSales || 0);
+
+            // Update charts
+            updatePaymentChart(data);
+            updateOrderTypeChart(data);
+
+            // Update last updated time
+            const now = new Date();
+            document.getElementById('lastUpdated').textContent = 
+                `Last updated: ${now.toLocaleString('en-IN')}`;
+
+            // Show dashboard
+            document.getElementById('loading').style.display = 'none';
+            document.getElementById('error').style.display = 'none';
+            document.getElementById('dashboard').style.display = 'block';
+        }
+
+        // Update payment method chart
+        function updatePaymentChart(data) {
+            const ctx = document.getElementById('paymentChart').getContext('2d');
+            
+            if (paymentChart) {
+                paymentChart.destroy();
+            }
+
+            paymentChart = new Chart(ctx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Cash', 'Card', 'UPI'],
+                    datasets: [{
+                        data: [
+                            data.cashSales || 0,
+                            data.cardSales || 0,
+                            data.upiSales || 0
+                        ],
+                        backgroundColor: [
+                            '#ff6b6b',
+                            '#4ecdc4',
+                            '#45b7d1'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Update order type chart
+        function updateOrderTypeChart(data) {
+            const ctx = document.getElementById('orderTypeChart').getContext('2d');
+            
+            if (orderTypeChart) {
+                orderTypeChart.destroy();
+            }
+
+            orderChart = new Chart(ctx, {
+                type: 'bar',
+                data: {
+                    labels: ['Dine-in', 'Delivery', 'Takeaway'],
+                    datasets: [{
+                        label: 'Sales (₹)',
+                        data: [
+                            data.dineInSales || 0,
+                            data.deliverySales || 0,
+                            data.takeawaySales || 0
+                        ],
+                        backgroundColor: [
+                            '#ff6b6b',
+                            '#4ecdc4',
+                            '#45b7d1'
+                        ]
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return formatCurrency(value);
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+        }
+
+        // Listen to real-time data changes
+        function startListening() {
+            const realtimeRef = database.ref('sales/realtime');
+            
+            realtimeRef.on('value', (snapshot) => {
+                const data = snapshot.val();
+                if (data) {
+                    updateDashboard(data);
+                } else {
+                    // Show loading if no data
+                    document.getElementById('loading').style.display = 'block';
+                    document.getElementById('error').style.display = 'none';
+                    document.getElementById('dashboard').style.display = 'none';
+                }
+            }, (error) => {
+                console.error('Firebase error:', error);
+                document.getElementById('loading').style.display = 'none';
+                document.getElementById('error').style.display = 'block';
+                document.getElementById('dashboard').style.display = 'none';
+            });
+        }
+
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', () => {
+            startListening();
+        });
+    </script>
+</body>
+</html>

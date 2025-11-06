@@ -1,0 +1,48 @@
+{
+  "project_info": {
+    "project_number": "248829761499",
+    "project_id": "zaika-kopar",
+    "storage_bucket": "zaika-kopar.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:248829761499:android:0e0a9a998ec4414b35f9fe",
+        "android_client_info": {
+          "package_name": "com.example.zaikaa"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDgGcCAmoby021x1F5vf56RZjTk-_c0_mY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    },
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:248829761499:android:818435eb5c81fe7635f9fe",
+        "android_client_info": {
+          "package_name": "com.zaikaa.wkt"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDgGcCAmoby021x1F5vf56RZjTk-_c0_mY"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
